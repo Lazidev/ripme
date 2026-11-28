@@ -1,7 +1,9 @@
 {
-  "latestVersion": "2.1.313-1-c5c0994",
-  "currentHash": "c5278305f158d5d2e9e63af8e9903e6ad394573e678bcfc7a47caae3e2731ca9",
+  "latestVersion": "2.1.314-1-a29ab20",
+  "currentHash": "b1bd826da852669eeed349f6f0f209ac2b5540adbad17dec6d17f97ee8637df9",
   "changeList": [
+    "2.1.314-1-a29ab20: PR #155 - Add a Clips4Sale ripper that saves studio preview MP4s. (https://github.com/Lazidev/ripme/pull/155) — Studio pages publish those previews in the Remix payload, and an age-verified Firefox session is required to page past the truncated listing. # Category",
+    "2.1.314-1-a29ab20: Built at 2026-11-28T15:40:37Z",
     "2.1.313-1-c5c0994: PR #154 - Send the reels query's Relay provider flags so Instagram accepts the … (https://github.com/Lazidev/ripme/pull/154) — …request. # Category",
     "2.1.313-1-c5c0994: Built at 2026-11-13T21:23:29Z",
     "2.1.312-1-8b59d13: PR #153 - Fetch Instagram reels through GraphQL because the clips API now retur… (https://github.com/Lazidev/ripme/pull/153) — …ns the app shell. # Category",
