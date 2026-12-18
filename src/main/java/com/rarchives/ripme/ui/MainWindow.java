@@ -140,11 +140,15 @@ public final class MainWindow implements Runnable, RipStatusHandler {
     /** Bumped to invalidate a pending auto-start callback. */
     private int queueStartGeneration;
     private static final int QUEUE_COL_URL = 0;
-    private static final int QUEUE_COL_FORCE = 1;
-    private static final int QUEUE_COL_OVERWRITE = 2;
-    static final int QUEUE_COL_PREFIX = 3;
-    private static final int QUEUE_COL_MAX = 4;
-    private static final int QUEUE_COLUMN_COUNT = 5;
+    /** Times this URL was already downloaded (history D#). */
+    static final int QUEUE_COL_TIMES = 1;
+    /** Total files previously downloaded for this URL (history #). */
+    static final int QUEUE_COL_FILES = 2;
+    private static final int QUEUE_COL_FORCE = 3;
+    private static final int QUEUE_COL_OVERWRITE = 4;
+    static final int QUEUE_COL_PREFIX = 5;
+    private static final int QUEUE_COL_MAX = 6;
+    private static final int QUEUE_COLUMN_COUNT = 7;
     private static final ScheduledExecutorService RETRY_SCHEDULER = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "ripme-rip-retry");
         thread.setDaemon(true);
@@ -922,19 +926,24 @@ public final class MainWindow implements Runnable, RipStatusHandler {
 
             @Override
             public String getColumnName(int col) {
-                if (col == QUEUE_COL_URL) {
+                switch (col) {
+                case QUEUE_COL_URL:
                     return "URL";
-                }
-                if (col == QUEUE_COL_FORCE) {
+                case QUEUE_COL_TIMES:
+                    return Utils.getLocalizedString("queue.times");
+                case QUEUE_COL_FILES:
+                    return Utils.getLocalizedString("queue.files");
+                case QUEUE_COL_FORCE:
                     return Utils.getLocalizedString("queue.force");
-                }
-                if (col == QUEUE_COL_OVERWRITE) {
+                case QUEUE_COL_OVERWRITE:
                     return Utils.getLocalizedString("queue.overwrite");
-                }
-                if (col == QUEUE_COL_PREFIX) {
+                case QUEUE_COL_PREFIX:
                     return Utils.getLocalizedString("queue.prefix");
+                case QUEUE_COL_MAX:
+                    return Utils.getLocalizedString("queue.max");
+                default:
+                    return "";
                 }
-                return Utils.getLocalizedString("queue.max");
             }
 
             @Override
@@ -942,7 +951,7 @@ public final class MainWindow implements Runnable, RipStatusHandler {
                 if (col == QUEUE_COL_FORCE || col == QUEUE_COL_OVERWRITE) {
                     return Boolean.class;
                 }
-                if (col == QUEUE_COL_MAX) {
+                if (col == QUEUE_COL_TIMES || col == QUEUE_COL_FILES || col == QUEUE_COL_MAX) {
                     return Integer.class;
                 }
                 return String.class;
@@ -957,6 +966,13 @@ public final class MainWindow implements Runnable, RipStatusHandler {
             @Override
             public Object getValueAt(int row, int col) {
                 QueueEntry entry = QueueEntry.from(queueListModel.get(row));
+                HistoryEntry prior = entry == null ? null : priorDownload(entry.getUrl());
+                if (col == QUEUE_COL_TIMES) {
+                    return prior == null ? 0 : prior.timesDownloaded;
+                }
+                if (col == QUEUE_COL_FILES) {
+                    return prior == null ? 0 : prior.count;
+                }
                 if (entry == null) {
                     if (col == QUEUE_COL_URL || col == QUEUE_COL_PREFIX) {
                         return "";
@@ -996,12 +1012,14 @@ public final class MainWindow implements Runnable, RipStatusHandler {
                     entry.setOverwriteExisting(Boolean.TRUE.equals(value));
                 } else if (col == QUEUE_COL_PREFIX) {
                     entry.setFolderPrefix(value == null ? "" : value.toString());
-                } else {
+                } else if (col == QUEUE_COL_MAX) {
                     Integer parsed = parseMaxDownloads(value);
                     if (parsed == null) {
                         return;
                     }
                     entry.setMaxDownloads(parsed);
+                } else {
+                    return;
                 }
                 queueListModel.set(row, entry);
                 fireTableCellUpdated(row, col);
@@ -1103,6 +1121,31 @@ public final class MainWindow implements Runnable, RipStatusHandler {
         TableCellEditor editor = queueTable.getCellEditor();
         if (editor != null) {
             editor.stopCellEditing();
+        }
+    }
+
+    /**
+     * History row for a queued URL. Uses the same normalization as skip-already-downloaded,
+     * so the counts match the album the queue will actually rip.
+     */
+    private static HistoryEntry priorDownload(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        String normalized = normalizeQueueUrl(url);
+        if (normalized == null || normalized.isEmpty()) {
+            return null;
+        }
+        return HISTORY.findByUrl(normalized);
+    }
+
+    /**
+     * Repaints the queue's download-count columns. A full table refresh would cancel
+     * an in-progress prefix or max edit, and these cells are read from history on paint.
+     */
+    private static void refreshQueueHistoryColumns() {
+        if (queueTable != null) {
+            queueTable.repaint();
         }
     }
 
@@ -1505,6 +1548,14 @@ public final class MainWindow implements Runnable, RipStatusHandler {
         queueTable.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         queueTable.setFillsViewportHeight(true);
         queueTable.getColumnModel().getColumn(QUEUE_COL_URL).setPreferredWidth(300);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_TIMES).setPreferredWidth(40);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_TIMES).setMaxWidth(56);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_FILES).setPreferredWidth(52);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_FILES).setMaxWidth(80);
+        DefaultTableCellRenderer countRenderer = new DefaultTableCellRenderer();
+        countRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_TIMES).setCellRenderer(countRenderer);
+        queueTable.getColumnModel().getColumn(QUEUE_COL_FILES).setCellRenderer(countRenderer);
         queueTable.getColumnModel().getColumn(QUEUE_COL_FORCE).setPreferredWidth(50);
         queueTable.getColumnModel().getColumn(QUEUE_COL_FORCE).setMaxWidth(70);
         queueTable.getColumnModel().getColumn(QUEUE_COL_OVERWRITE).setPreferredWidth(80);
@@ -1525,7 +1576,11 @@ public final class MainWindow implements Runnable, RipStatusHandler {
             public void mouseMoved(MouseEvent e) {
                 int viewColumn = queueTable.columnAtPoint(e.getPoint());
                 String tip = null;
-                if (viewColumn == QUEUE_COL_FORCE) {
+                if (viewColumn == QUEUE_COL_TIMES) {
+                    tip = Utils.getLocalizedString("queue.times.tooltip");
+                } else if (viewColumn == QUEUE_COL_FILES) {
+                    tip = Utils.getLocalizedString("queue.files.tooltip");
+                } else if (viewColumn == QUEUE_COL_FORCE) {
                     tip = Utils.getLocalizedString("queue.force.tooltip");
                 } else if (viewColumn == QUEUE_COL_OVERWRITE) {
                     tip = Utils.getLocalizedString("queue.overwrite.tooltip");
@@ -2821,6 +2876,7 @@ public final class MainWindow implements Runnable, RipStatusHandler {
                 });
             }
         }
+        refreshQueueHistoryColumns();
     }
 
     private void saveHistory() {
@@ -3568,6 +3624,11 @@ public final class MainWindow implements Runnable, RipStatusHandler {
         return queueTable;
     }
 
+    /** Download history the queue table reads for its D# and Files columns. */
+    static History downloadHistory() {
+        return HISTORY;
+    }
+
     private static boolean queueContainsUrl(String url) {
         if (url == null || queueListModel == null) {
             return false;
@@ -3773,6 +3834,7 @@ public final class MainWindow implements Runnable, RipStatusHandler {
                 HISTORY.add(entry);
             }
             historyTableModel.fireTableDataChanged();
+            refreshQueueHistoryColumns();
             applyHistoryFilter();
             if (configPlaySound.isSelected()) {
                 Utils.playSound("camera.wav");
@@ -3898,6 +3960,7 @@ public final class MainWindow implements Runnable, RipStatusHandler {
             HISTORY.add(entry);
         }
         historyTableModel.fireTableDataChanged();
+        refreshQueueHistoryColumns();
         applyHistoryFilter();
         saveHistory();
         writeApprovedMarker(ripper.getWorkingDir(), ripper.isQueueForced(), downloaded);
