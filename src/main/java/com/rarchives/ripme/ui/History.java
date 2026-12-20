@@ -136,12 +136,21 @@ public class History {
     }
 
     public HistoryEntry getEntryByURL(String url) {
-        for (HistoryEntry entry : this.list) {
-            if (entry.url.equals(url)) {
-                return entry;
-            }
+        HistoryEntry entry = findByUrl(url);
+        if (entry == null) {
+            throw new RuntimeException("Could not find URL " + url + " in History");
         }
-        throw new RuntimeException("Could not find URL " + url + " in History");
+        return entry;
+    }
+
+    /**
+     * @return the history row for this URL, or {@code null} when it has never been recorded.
+     */
+    public HistoryEntry findByUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+        return findEntryByURL(url);
     }
 
     /**
