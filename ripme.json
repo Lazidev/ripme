@@ -1,7 +1,9 @@
 {
-  "latestVersion": "2.1.315-1-e437bb1",
-  "currentHash": "2812b489b839bf383cb00fbf2f4c7a2aef71b3cbd78254414e265a602542289a",
+  "latestVersion": "2.1.316-1-ad2a753",
+  "currentHash": "de197bd0bd76c68052c7c26d10e90301d25a7f29aa650e5ca74bc5ea0b041b7c",
   "changeList": [
+    "2.1.316-1-ad2a753: PR #157 - Add an abdl.st ripper for embedded preview videos (https://github.com/Lazidev/ripme/pull/157) — <!-- CURSOR_AGENT_PR_BODY_BEGIN --> # Category",
+    "2.1.316-1-ad2a753: Built at 2026-12-21T08:40:01Z",
     "2.1.315-1-e437bb1: PR #156 - Show prior download counts in the queue (https://github.com/Lazidev/ripme/pull/156) — <!-- CURSOR_AGENT_PR_BODY_BEGIN --> # Category",
     "2.1.315-1-e437bb1: Built at 2026-12-20T19:17:28Z",
     "2.1.314-1-a29ab20: PR #155 - Add a Clips4Sale ripper that saves studio preview MP4s. (https://github.com/Lazidev/ripme/pull/155) — Studio pages publish those previews in the Remix payload, and an age-verified Firefox session is required to page past the truncated listing. # Category",
